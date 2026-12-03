@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: .env
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./apps/api
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DEMO_MODE: "true"
+      WEB_ORIGIN: http://localhost:3000
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["sh", "-c", "npm run migration:run && npm start"]
+  web:
+    build: ./apps/web
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+volumes:
+  pgdata:
